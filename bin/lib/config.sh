@@ -34,8 +34,13 @@ set_defaults() {
     DISK_GB="20"
     SPOT="false"
     ELASTIC_IP="false"
-    KEY_NAME="lockoutserver"
-    KEY_PATH="~/.ssh/lockoutserver.pem"
+    KEY_NAME="instantmc"
+    KEY_PATH="~/.ssh/instantmc.pem"
+    # Keep using the key made before the project was renamed, if there is one.
+    if [ ! -f "$HOME/.ssh/instantmc.pem" ] && [ -f "$HOME/.ssh/lockoutserver.pem" ]; then
+        KEY_NAME="lockoutserver"
+        KEY_PATH="~/.ssh/lockoutserver.pem"
+    fi
     SSH_CIDR="auto"
     PORTS="tcp:25565"
     MC_VERSION=""
@@ -47,7 +52,7 @@ set_defaults() {
     PROPS="view-distance=20;simulation-distance=10"
     OPS=""
     WHITELIST=""
-    REPO_RAW_URL="https://raw.githubusercontent.com/IanLeung12/lockoutserver"
+    REPO_RAW_URL="https://raw.githubusercontent.com/IanLeung12/instantmc"
     REPO_REF="main"
 }
 

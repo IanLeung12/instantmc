@@ -1,10 +1,13 @@
 #!/bin/bash
 # Stage 3: AWS operations, one function per operation.
 #
-# Everything the launcher creates is tagged Project=lockoutserver, Name=<name>
+# Everything the launcher creates is tagged Project=instantmc, Name=<name>
 # and Profile=<profile>; lookups go by tag, so AWS is the only state there is.
 
-PROJECT_TAG="lockoutserver"
+PROJECT_TAG="instantmc"
+# Servers launched before the project was renamed carry the old tag, so
+# lookups match both.
+PROJECT_FILTER="Name=tag:Project,Values=${PROJECT_TAG},lockoutserver"
 GAME_PORT=25565
 LIVE_STATES="pending,running,stopping,stopped"
 
@@ -103,7 +106,7 @@ sg_allow() {
 find_security_group() {
     local sg
     sg=$(aws_cli ec2 describe-security-groups \
-        --filters "Name=group-name,Values=mc-$1" "Name=tag:Project,Values=${PROJECT_TAG}" \
+        --filters "Name=group-name,Values=mc-$1" "$PROJECT_FILTER" \
         --query 'SecurityGroups[0].GroupId' --output text)
     [ "$sg" = "None" ] || echo "$sg"
 }
@@ -115,7 +118,7 @@ ensure_security_group() {
     sg=$(find_security_group "$NAME")
     if [ -z "$sg" ]; then
         sg=$(aws_cli ec2 create-security-group --group-name "mc-${NAME}" \
-            --description "Minecraft server ${NAME} (lockoutserver)" \
+            --description "Minecraft server ${NAME} (instantmc)" \
             --tag-specifications "$(tag_spec security-group)" \
             --query GroupId --output text)
     fi
@@ -158,7 +161,7 @@ delete_security_group() {
 find_instance() {
     local ids
     ids=$(aws_cli ec2 describe-instances \
-        --filters "Name=tag:Project,Values=${PROJECT_TAG}" "Name=tag:Name,Values=$1" \
+        --filters "$PROJECT_FILTER" "Name=tag:Name,Values=$1" \
                   "Name=instance-state-name,Values=${LIVE_STATES}" \
         --query 'Reservations[].Instances[].InstanceId' --output text)
     [ "$(wc -w <<< "$ids")" -le 1 ] || die "More than one instance is tagged Name=$1: $ids"
@@ -167,14 +170,14 @@ find_instance() {
 
 list_server_names() {
     aws_cli ec2 describe-instances \
-        --filters "Name=tag:Project,Values=${PROJECT_TAG}" "Name=instance-state-name,Values=${LIVE_STATES}" \
+        --filters "$PROJECT_FILTER" "Name=instance-state-name,Values=${LIVE_STATES}" \
         --query "Reservations[].Instances[].Tags[?Key=='Name'].Value" --output text
 }
 
 # Name, profile, state, type, IP and launch time of every server, one per line.
 list_servers() {
     aws_cli ec2 describe-instances \
-        --filters "Name=tag:Project,Values=${PROJECT_TAG}" "Name=instance-state-name,Values=${LIVE_STATES}" \
+        --filters "$PROJECT_FILTER" "Name=instance-state-name,Values=${LIVE_STATES}" \
         --query "Reservations[].Instances[].[Tags[?Key=='Name']|[0].Value, Tags[?Key=='Profile']|[0].Value, State.Name, InstanceType, PublicIpAddress, LaunchTime]" \
         --output text
 }
@@ -216,7 +219,7 @@ attach_elastic_ip() {
 release_elastic_ips() {
     local alloc
     for alloc in $(aws_cli ec2 describe-addresses \
-            --filters "Name=tag:Project,Values=${PROJECT_TAG}" "Name=tag:Name,Values=$1" \
+            --filters "$PROJECT_FILTER" "Name=tag:Name,Values=$1" \
             --query 'Addresses[].AllocationId' --output text); do
         aws_cli ec2 release-address --allocation-id "$alloc"
         ok "Released Elastic IP $alloc."
