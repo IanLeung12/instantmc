@@ -1,5 +1,5 @@
 #!/bin/bash
-# lockoutserver CLI — launch and manage Minecraft servers on EC2.
+# instantmc CLI — launch and manage Minecraft servers on EC2.
 # Run `bin/mc help` for commands. Settings come from .env (see .env.example).
 
 set -euo pipefail

@@ -1,4 +1,4 @@
-# fastmc
+# instantmc
 
 Launch and manage Fabric Minecraft servers on AWS EC2 from the command line. A server's mod set (Lockout, Shared Health, …) is picked at launch from a **profile**, and everything else, from the instance type to the world seed, is a launch flag.
 
@@ -11,7 +11,7 @@ The command creates the instance, installs Java, Fabric and the mods, starts the
 ## Repo Structure
 
 ```
-lockoutserver/
+instantmc/
 ├── bin/
 │   ├── mc               # the CLI (runs on your machine)
 │   └── lib/             # config.sh → render.sh → aws.sh, plus commands.sh
@@ -45,7 +45,7 @@ lockoutserver/
    ```
    Set `AWS_PROFILE` (e.g. `mc`), `AWS_REGION`, and your Minecraft username in `OPS`. `.env` is gitignored.
 
-The SSH key pair is created on first launch and saved to `KEY_PATH` (`~/.ssh/lockoutserver.pem` by default). If you launch in a new region later, the same key is imported there.
+The SSH key pair is created on first launch and saved to `KEY_PATH` (`~/.ssh/instantmc.pem` by default). If you launch in a new region later, the same key is imported there.
 
 ---
 
@@ -157,7 +157,7 @@ Changes to `server/` scripts don't need a push. They're embedded into the instan
 
 - **`bin/mc launch`** resolves the config, renders EC2 user data (gzipped) and calls the AWS CLI: latest Ubuntu 24.04 AMI from SSM, a security group `mc-<name>` (game ports open to everyone, SSH only to your IP), and the instance with a gp3 root volume.
 - **The user data** writes `server.env` (the resolved profile) and the `server/` scripts to `~/minecraft`, then runs `setup.sh`. That installs Java, Fabric and the mods, writes `server.properties`, `ops.json` and `whitelist.json`, and installs a `minecraft` systemd service.
-- **Everything is tagged** `Project=lockoutserver`, `Name=<name>`, `Profile=<profile>`. Commands find servers by tag, so there's no local state, and anything launched from any machine shows up in `bin/mc list`.
+- **Everything is tagged** `Project=instantmc`, `Name=<name>`, `Profile=<profile>`. Commands find servers by tag, so there's no local state, and anything launched from any machine shows up in `bin/mc list`.
 - **`destroy`** cancels any spot request, terminates the instance, and deletes the security group and Elastic IP. Run it with a name that has no instance to clean up leftovers from a failed launch.
 
 ### Launching from the EC2 console instead
